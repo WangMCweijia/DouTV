@@ -27,8 +27,8 @@ android {
         applicationId "com.douyin.tv"
         minSdk 21
         targetSdk 34
-        versionCode 167
-        versionName "1.0.166"
+        versionCode 168
+        versionName "1.0.167"
         
         // 电视应用标识
         manifestPlaceholders = [isTV: true]
