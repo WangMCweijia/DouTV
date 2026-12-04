@@ -2,6 +2,7 @@ package com.douyin.tv
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -2354,6 +2355,11 @@ class NativeFeedActivity : AppCompatActivity() {
     }
 
     private fun installUpdate(apk: File) {
+        if (!signatureMatches(apk)) {
+            apk.delete()
+            status("安装包签名不一致，已取消更新")
+            return
+        }
         if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
             status("请先允许本应用安装未知来源应用")
             runCatching {
@@ -2376,6 +2382,19 @@ class NativeFeedActivity : AppCompatActivity() {
             )
         }.onFailure { status("无法启动安装器：${it.message ?: "未知错误"}") }
     }
+
+    /** 更新包必须与当前安装包同签名，避免镜像被篡改后装上伪造 APK。 */
+    @Suppress("DEPRECATION")
+    private fun signatureMatches(apk: File): Boolean = runCatching {
+        val archive = packageManager.getPackageArchiveInfo(
+            apk.absolutePath,
+            PackageManager.GET_SIGNATURES
+        ) ?: return@runCatching false
+        val current = packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNATURES)
+        val remote = archive.signatures?.map { it.toCharsString() }?.toSet().orEmpty()
+        val local = current.signatures?.map { it.toCharsString() }?.toSet().orEmpty()
+        remote.isNotEmpty() && remote == local
+    }.getOrDefault(false)
 
     private fun accountValue(): String {
         if (!hasLoginCookie()) return "未登录"
