@@ -4,10 +4,12 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
@@ -28,6 +30,7 @@ import android.widget.TextView
 import android.webkit.CookieManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -45,6 +48,7 @@ import com.douyin.tv.ui.GlyphView
 import com.douyin.tv.ui.SpinnerArcView
 import com.douyin.tv.utils.CookieHelper
 import com.douyin.tv.utils.ThumbLoader
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.ArrayDeque
@@ -597,7 +601,7 @@ class NativeFeedActivity : AppCompatActivity() {
     private val menuItems = mutableListOf<View>()
     private var menuVisible = false
     private var menuIndex = 0
-    /** 0 = 主菜单, 1 = 播放设置, 2 = 账号与登录, 3 = 数据与诊断。 */
+    /** 0 = 主菜单, 1 = 播放设置, 2 = 账号与登录, 3 = 数据与诊断, 4 = 关于。 */
     private var menuMode = 0
     /** 一行菜单：标题 + 右侧当前值（空值不显示）。 */
     private data class MenuRow(
@@ -2111,6 +2115,7 @@ class NativeFeedActivity : AppCompatActivity() {
             1 -> buildPlayActions()
             2 -> buildAccountActions()
             3 -> buildDataActions()
+            4 -> buildAboutActions()
             else -> buildMainActions()
         }
         menuRows.forEach { row ->
@@ -2197,6 +2202,10 @@ class NativeFeedActivity : AppCompatActivity() {
                 selectTab(1)
             })
         }
+        menuRows.add(MenuRow("关于") {
+            menuMode = 4
+            renderMenu()
+        })
         menuRows.add(MenuRow("关闭菜单") { hideMenu() })
     }
 
@@ -2261,9 +2270,6 @@ class NativeFeedActivity : AppCompatActivity() {
             menuMode = 0
             renderMenu()
         })
-        menuRows.add(MenuRow("版本", versionLabel()) {
-            status("$packageName · ${versionLabel()}")
-        })
         menuRows.add(MenuRow("播放历史") {
             hideMenu()
             showHistory()
@@ -2296,6 +2302,80 @@ class NativeFeedActivity : AppCompatActivity() {
         val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
         "${info.versionName} ($code)"
     }.getOrDefault("未知")
+
+    private fun buildAboutActions() {
+        menuRows.add(MenuRow("‹ 返回") {
+            menuMode = 0
+            renderMenu()
+        })
+        menuRows.add(MenuRow("应用", "DouTV") { status("DouTV · 抖音电视版") })
+        menuRows.add(MenuRow("版本", versionLabel()) { status("当前版本 ${versionLabel()}") })
+        menuRows.add(MenuRow("作者", "Wang") { status("作者：Wang") })
+        menuRows.add(MenuRow("检查更新") { checkForUpdate() })
+        menuRows.add(MenuRow("关闭菜单") { hideMenu() })
+    }
+
+    /**
+     * 从 GitHub Releases 检查更新。国内直连经常超时，
+     * [UpdateManager] 内置镜像加速与自动回退；下载完成后交给系统安装器。
+     */
+    private fun checkForUpdate() {
+        hideMenu()
+        status("正在检查更新…")
+        Thread {
+            runCatching { UpdateManager.latestRelease() }
+                .onSuccess { release ->
+                    val local = runCatching {
+                        packageManager.getPackageInfo(packageName, 0).versionName ?: "0"
+                    }.getOrDefault("0")
+                    if (!UpdateManager.isNewer(release.versionName, local)) {
+                        ui.post { status("已是最新版本 $local") }
+                        return@onSuccess
+                    }
+                    ui.post { status("发现新版本 ${release.versionName}，开始下载…") }
+                    val target = File(File(cacheDir, "update"), "DouTV-${release.versionName}.apk")
+                    runCatching {
+                        UpdateManager.download(release, target) { percent ->
+                            ui.post { status("正在下载 ${release.versionName} · $percent%") }
+                        }
+                    }.onSuccess { apk ->
+                        ui.post {
+                            status("下载完成，正在打开安装器…")
+                            installUpdate(apk)
+                        }
+                    }.onFailure { e ->
+                        ui.post { status("更新失败：${e.message ?: "网络异常"}") }
+                    }
+                }
+                .onFailure { e ->
+                    ui.post { status("检查更新失败：${e.message ?: "网络异常"}") }
+                }
+        }.start()
+    }
+
+    private fun installUpdate(apk: File) {
+        if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+            status("请先允许本应用安装未知来源应用")
+            runCatching {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName")
+                    )
+                )
+            }
+            return
+        }
+        runCatching {
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", apk)
+            startActivity(
+                Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
+        }.onFailure { status("无法启动安装器：${it.message ?: "未知错误"}") }
+    }
 
     private fun accountValue(): String {
         if (!hasLoginCookie()) return "未登录"
