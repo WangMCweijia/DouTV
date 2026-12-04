@@ -1,119 +1,144 @@
-# DouTV - 抖音电视版应用
+# DouTV - 抖音电视版
 
-专为 Android TV / 电视盒子设计的抖音客户端。界面与播放全部原生实现（Kotlin View + Media3/ExoPlayer），WebView 只在后台负责登录与数据接口，因此低配电视上也能流畅播放。
+面向 Android TV / 电视盒子的第三方抖音客户端。卡片墙、播放器、菜单全部原生实现（Kotlin View + Media3/ExoPlayer），隐藏 WebView 只在后台负责登录与取数据，不渲染页面，因此低配电视也能流畅播放。
 
-## ✨ 功能特性
+## 功能
 
-- ✅ **原生卡片墙** - 3:4 竖版封面、焦点导航，不再渲染网页列表
-- ✅ **原生播放器** - ExoPlayer 硬解播放，支持倍速、分辨率、画面比例、循环连播
-- ✅ **扫码登录** - 电视上直接显示二维码，手机扫码即可登录
-- ✅ **手机投递** - 局域网页面粘贴分享链接，电视端自动解析并播放，带接收进度卡片
-- ✅ **合集连播** - 识别分享链接里的合集/短剧，自动载入选集
-- ✅ **遥控器操作** - 方向键 + OK 完成全部操作，无需鼠标
-- ✅ **登录态持久化** - Cookie 自动保存，重启免登录
-- ✅ **崩溃自恢复** - WebView 渲染进程被系统回收后自动重建
+- **原生卡片墙**：推荐、放映厅、短剧、关注、我的、搜索、设置，3:4 竖版封面，遥控器焦点导航
+- **原生播放器**：ExoPlayer 硬解，支持 0.75x～2.0x 倍速、画质切换、默认最高画质、画面比例（适应 / 填充 / 裁剪）
+- **两种播放模式**：视频流（全屏沉浸）与传统模式（底部工具栏，含进度、选集、倍速、清晰度、比例、循环）
+- **记忆续播**：从上次进度继续播放，可在播放设置中关闭
+- **循环连播**：合集、短剧播完自动下一集
+- **扫码登录**：电视直接显示二维码，手机扫码登录 / 切换账号；也可在手机上粘贴 Cookie 导入
+- **登录状态**：Cookie 持久化，重启免登录；设置里显示剩余有效期
+- **手机投递**：同一局域网内手机扫码打开投放页，输入关键词或粘贴抖音分享链接，电视端显示「接收中」卡片并自动解析播放
+- **播放历史**：保留最近 60 条，可直接续播
+- **数据与诊断**：版本信息、清理缓存、重新连接抖音、诊断日志开关
 
-## 🚀 快速开始
+## 遥控器操作
 
-### 环境要求
-- JDK 17+
-- Android SDK
-- Gradle 8.0+（已包含 Wrapper）
+| 按键 | 首页 / 列表 | 播放中 |
+|------|-------------|--------|
+| 上 / 下 | 移动焦点、切换视频 | 上一条 / 下一条 |
+| 左 / 右 | 移动焦点 | 快退 / 快进 10 秒 |
+| OK | 打开卡片 | 暂停 / 继续，呼出控制栏 |
+| 长按 OK | 进入作者主页 | — |
+| 返回 | 返回上一级 / 首页 | 退出播放 |
+| 菜单键 | 打开设置菜单 | 打开设置菜单 |
 
-### 编译 APK
+设置菜单分四组：主菜单、播放设置、账号与登录、数据与诊断。
 
-**Windows 用户** - 双击运行:
-```
-build.bat
-```
+## 手机投递与搜索
 
-**手动编译**:
+电视与手机连同一个 Wi-Fi 后：
+
+1. 电视端打开搜索框或投递入口，会显示二维码和地址 `http://<电视IP>:8765/`
+2. 手机扫码（或手动输入地址）打开页面
+3. 输入关键词即可让电视搜索，粘贴分享链接则直接解析播放
+
+这是纯局域网 HTTP 服务，不经过任何云端。8765 被占用时自动顺延到 8774。登录页的「手机导入 Cookie」使用 8078 端口，规则相同。
+
+## 安装
+
+1. 从 [Releases](https://github.com/WangMCweijia/DouTV/releases) 下载最新 APK
+2. 复制到 U 盘，插入电视，用文件管理器安装
+3. 允许「安装未知来源应用」
+
+APK 为通用包（不含原生 .so），不区分 32/64 位。Fire TV 等设备提示 `Failed to parse` 时，先确认下载完整（比对 Release 页的 SHA-256），再确认设备允许安装第三方应用。
+
+## 编译
+
+环境要求：
+
+- JDK 17
+- Android SDK Platform 34、Build-Tools 34.0.0
+- Gradle 使用仓库自带的 Wrapper，无需单独安装
+
+Windows 可直接双击 `build.bat`，或手动执行：
+
 ```powershell
-.\gradlew assembleRelease   # Release 版本(推荐)
-.\gradlew assembleDebug     # Debug 版本
+.\gradlew.bat :app:assembleRelease
 ```
 
-### APK 位置
+产物：
+
 ```
 app\build\outputs\apk\release\app-release.apk
 ```
 
-> 仓库不包含 release 签名密钥。本地把 `keystore/douyin-tv-release.keystore` 放好，并在
-> `local.properties` 里配置 `RELEASE_STORE_PASSWORD` / `RELEASE_KEY_PASSWORD` 即可签出正式包；
-> 没有密钥时自动回退 debug 签名，保证克隆下来就能编译。
+Debug 包：
 
-## 📺 安装到电视
+```powershell
+.\gradlew.bat :app:assembleDebug
+```
 
-1. 将 APK 复制到 U 盘
-2. U 盘插入电视
-3. 使用文件管理器安装
-4. 允许“安装未知来源应用”
-5. 启动应用开始使用
+## 签名
 
-> Fire TV / 老设备安装提示 “Failed to parse” 时：请确认下载完整（比对 Release 页的 SHA-256），并确认设备允许安装第三方应用。本项目 APK 为通用包（无原生 .so），不区分 32/64 位。
+仓库不包含 release 签名密钥。本地签名需要：
 
-## 🎮 遥控器操作
+1. 把 keystore 放到 `keystore/douyin-tv-release.keystore`
+2. 在 `local.properties` 中配置（该文件已被 gitignore）：
 
-| 按键 | 功能 |
-|------|------|
-| **上 / 下键** | 移动焦点 / 切换视频 |
-| **左 / 右键** | 移动焦点；视频播放页快退/快进 10 秒 |
-| **OK / 确认键** | 打开选中的视频卡片；播放页进入/退出全屏 |
-| **长按 OK** | 打开设置菜单（没有菜单键的遥控器用这个） |
-| **菜单键 / 设置键 / 红色功能键** | 打开设置菜单 |
-| **返回键** | 退出全屏 → 页面后退 → 退出应用 |
-| **播放 / 暂停键** | 播放 / 暂停 |
+```properties
+RELEASE_STORE_PASSWORD=你的store密码
+RELEASE_KEY_PASSWORD=你的key密码
+```
 
-### 设置菜单
+`app/build.gradle` 会优先读 `local.properties`，其次读同名环境变量。密钥缺失时自动回退 debug 签名，保证克隆下来即可编译。
 
-| 菜单项 | 说明 |
+## 自动构建与发布
+
+工作流 [`.github/workflows/gradle-publish.yml`](.github/workflows/gradle-publish.yml) 使用 `workflow_dispatch` 手动触发，流程为：
+
+1. 从 Secrets 还原 keystore
+2. 版本号 patch +1、versionCode +1
+3. 编译 release APK，校验签名并输出 SHA-256
+4. 提交版本号变更、打 tag、创建 GitHub Release
+
+需要在仓库 Secrets 中配置：
+
+| Secret | 说明 |
 |--------|------|
-| 扫码登录 | 点击页面登录入口，用手机抖音扫码 |
-| 全屏播放 / 退出全屏 | 将当前视频铺满屏幕 |
-| 画面方向 | 横屏 / 竖屏 / 自动旋转，立即生效并记忆 |
-| 兼容模式 | 切换手机网页 UA，旧电视内核更流畅 |
-| 刷新页面 | 重新加载抖音 |
-| 清除缓存 / 退出登录 | 清理 Cookie 与缓存后重新加载 |
-| 退出应用 | 关闭应用 |
+| `ANDROID_KEYSTORE_BASE64` | keystore 文件的 Base64 编码 |
+| `RELEASE_STORE_PASSWORD` | keystore 密码 |
+| `RELEASE_KEY_PASSWORD` | key 密码 |
 
-### 验证码
+未配置 keystore 时工作流会给出警告并回退 debug 签名。
 
-出现滑块验证时，应用会提示：按 **← / →** 移动滑块，按 **OK** 释放。使用空鼠/鼠标时可直接拖动。
+## 项目结构
 
-## 🧰 常见问题
+```
+app/src/main/java/com/douyin/tv/
+├── NativeFeedActivity.kt   主界面：卡片墙、播放器、菜单、投递接收
+├── LoginActivity.kt        扫码登录、Cookie 导入
+├── SplashActivity.kt       启动页
+├── LanSearchServer.kt      手机搜索 / 投递页（8765）
+├── LanCookieServer.kt      手机导入 Cookie 页（8078）
+├── ShareResolver.kt        抖音分享链接解析
+├── pump/                   隐藏 WebView 数据源与条目模型
+├── ui/                     自绘组件（加载动画、图标）
+└── utils/                  Cookie、封面加载
+```
 
-| 现象 | 处理方式 |
-|------|----------|
-| 打开后蓝屏 / 一直转圈 | 确认安装的是最新版本（旧版布局缺陷会导致 WebView 高度为 0）。仍异常时按菜单键 → 清除缓存 |
-| 遥控器按键没反应 | 长按 OK 打开设置；同一个遥控器在不同页面的左右键含义不同（播放页用于快进/快退） |
-| 播放卡顿、滑动掉帧 | 设置菜单里查看底部显示的 WebView 版本。低于 Chrome/80 会在启动时提示更新“Android System WebView”；也可开启“兼容模式”使用手机版页面 |
-| 登录弹窗反复出现 | 按菜单键 → 扫码登录；登录后 Cookie 会自动保存 |
-| 验证码滑不动 | 用 ← / → 遥控器拖动，OK 释放；或使用空鼠直接拖动 |
-| 视频播放中闪退 | 已加入渲染进程崩溃自恢复；仍然闪退请反馈设备型号 + WebView 版本（菜单底部可看到） |
-| 安装解析失败 | 见上文 Fire TV 说明；Release 页提供 SHA-256 校验 |
+## 技术栈
 
-## 📖 详细文档
+- Kotlin 1.9
+- 原生 Android View，纯代码构建，无 XML 布局
+- AndroidX Media3 / ExoPlayer 1.2.1
+- ZXing（二维码生成）
+- Kotlin Coroutines
+- minSdk 21（Android 5.0），targetSdk 34（Android 14）
 
-- [QUICKSTART.md](QUICKSTART.md) - 快速开始指南
-- [GUIDE.md](GUIDE.md) - 详细使用指南
-- [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) - 完整项目总结
+## 常见问题
 
-## 🛠️ 技术栈
+| 现象 | 处理 |
+|------|------|
+| 提示未登录 / 登录已失效 | 菜单键 → 账号与登录 → 扫码登录或导入 Cookie |
+| 手机投递页打不开 | 确认手机与电视在同一 Wi-Fi、地址中的 IP 正确、路由器未开启 AP 隔离；端口 8765 被占用时会自动顺延 |
+| 合集 / 短剧不连播 | 确认分享链接包含合集；菜单键 → 播放设置 → 打开「循环连播」 |
+| 低配电视卡顿 | 使用「视频流」播放模式，关闭「默认最高画质」或手动降低画质 |
+| 安装提示 Failed to parse | 重新下载并比对 SHA-256；确认设备允许安装第三方应用 |
 
-- **语言**: Kotlin 1.9.0
-- **界面**: 原生 Android View（纯代码构建，无 XML 布局）
-- **播放**: AndroidX Media3 / ExoPlayer 1.2.1
-- **数据**: 隐藏 WebView 提供接口数据 + 原生解析
-- **最低版本**: Android 5.0 (API 21)
-- **目标版本**: Android 14 (API 34)
+## 许可
 
-## ⚠️ 注意事项
-
-- 首次使用需要登录抖音账号
-- 建议使用 WiFi / 有线网络获得最佳体验
-- 部分功能可能因抖音网页更新而受影响
-- 仅供学习交流使用，不得用于商业用途
-
-## 📝 许可声明
-
-本项目仅供学习交流使用，不得用于商业用途。抖音及相关商标归北京字节跳动科技有限公司所有。
+本项目仅供学习交流，不得用于商业用途。抖音及相关商标归北京字节跳动科技有限公司所有，本项目与抖音官方无关。
