@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TV 桌面横幅：黑底抖音风格音符 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <path
+        android:fillColor="#000000"
+        android:pathData="M0,0h320v180h-320z" />
+
+    <group
+        android:scaleX="0.03"
+        android:scaleY="0.03"
+        android:translateX="117"
+        android:translateY="40">
+        <group
+            android:translateX="-120"
+            android:translateY="120">
+            <path
+                android:fillColor="#25F4EE"
+                android:pathData="M2081 0c55 473 319 755 778 785v532c-266 26-499-61-770-225v995c0 1264-1378 1659-1932 753-356-583-138-1606 1004-1647v561c-87 14-180 36-265 65-254 86-398 247-358 531 77 544 1075 705 992-358V1h551z" />
+        </group>
+        <group
+            android:translateX="120"
+            android:translateY="-120">
+            <path
+                android:fillColor="#FE2C55"
+                android:pathData="M2081 0c55 473 319 755 778 785v532c-266 26-499-61-770-225v995c0 1264-1378 1659-1932 753-356-583-138-1606 1004-1647v561c-87 14-180 36-265 65-254 86-398 247-358 531 77 544 1075 705 992-358V1h551z" />
+        </group>
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M2081 0c55 473 319 755 778 785v532c-266 26-499-61-770-225v995c0 1264-1378 1659-1932 753-356-583-138-1606 1004-1647v561c-87 14-180 36-265 65-254 86-398 247-358 531 77 544 1075 705 992-358V1h551z" />
+    </group>
+</vector>

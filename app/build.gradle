@@ -1,0 +1,121 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// 签名密钥不随源码公开：密码放在本地 local.properties 或 CI 环境变量里。
+// 没有密钥时回退到 debug 签名，保证仓库克隆下来就能直接编译。
+def localProps = new Properties()
+def localPropsFile = rootProject.file("local.properties")
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+def releaseKeystore = file("../keystore/douyin-tv-release.keystore")
+def releaseStorePassword = localProps.getProperty("RELEASE_STORE_PASSWORD")
+        ?: System.getenv("RELEASE_STORE_PASSWORD")
+def releaseKeyPassword = localProps.getProperty("RELEASE_KEY_PASSWORD")
+        ?: System.getenv("RELEASE_KEY_PASSWORD")
+        ?: releaseStorePassword
+def hasReleaseSigning = releaseKeystore.exists() && releaseStorePassword
+
+android {
+    namespace 'com.douyin.tv'
+    compileSdk 34
+    buildToolsVersion "34.0.0"
+
+    defaultConfig {
+        applicationId "com.douyin.tv"
+        minSdk 21
+        targetSdk 34
+        versionCode 167
+        versionName "1.0.166"
+        
+        // 电视应用标识
+        manifestPlaceholders = [isTV: true]
+    }
+
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile releaseKeystore
+                storePassword releaseStorePassword
+                keyAlias "douyintv"
+                keyPassword releaseKeyPassword
+                // Fire OS / 老 Android TV 的安装器只认 v1 签名时会报 “Failed to parse”，三种方案都带上
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            zipAlignEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+    
+    buildFeatures {
+        viewBinding false
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.12.0'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.11.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    
+    // Leanback库用于TV应用
+    implementation 'androidx.leanback:leanback:1.0.0'
+    
+    // WebView增强
+    implementation 'androidx.webkit:webkit:1.9.0'
+    
+    // 协程支持
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+    
+    // Lifecycle
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.7.0'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.7.0'
+
+    // Native playback (Media3 / ExoPlayer)
+    implementation 'androidx.media3:media3-exoplayer:1.2.1'
+    implementation 'androidx.media3:media3-ui:1.2.1'
+
+    // QR code for the LAN search page (pure Java, no Android deps)
+    implementation 'com.google.zxing:core:3.5.3'
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

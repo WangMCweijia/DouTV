@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 抖音风格图标前景：白色音符 + 青色/红色错位色差 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:scaleX="0.0174"
+        android:scaleY="0.0174"
+        android:translateX="29.1"
+        android:translateY="25">
+
+        <group
+            android:translateX="-120"
+            android:translateY="120">
+            <path
+                android:fillColor="#25F4EE"
+                android:pathData="M2081 0c55 473 319 755 778 785v532c-266 26-499-61-770-225v995c0 1264-1378 1659-1932 753-356-583-138-1606 1004-1647v561c-87 14-180 36-265 65-254 86-398 247-358 531 77 544 1075 705 992-358V1h551z" />
+        </group>
+
+        <group
+            android:translateX="120"
+            android:translateY="-120">
+            <path
+                android:fillColor="#FE2C55"
+                android:pathData="M2081 0c55 473 319 755 778 785v532c-266 26-499-61-770-225v995c0 1264-1378 1659-1932 753-356-583-138-1606 1004-1647v561c-87 14-180 36-265 65-254 86-398 247-358 531 77 544 1075 705 992-358V1h551z" />
+        </group>
+
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M2081 0c55 473 319 755 778 785v532c-266 26-499-61-770-225v995c0 1264-1378 1659-1932 753-356-583-138-1606 1004-1647v561c-87 14-180 36-265 65-254 86-398 247-358 531 77 544 1075 705 992-358V1h551z" />
+    </group>
+</vector>
